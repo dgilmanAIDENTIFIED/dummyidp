@@ -1,5 +1,4 @@
 export interface AssertionData {
-  assertionId: string;
   idpEntityId: string;
   subjectId: string;
   firstName: string;
@@ -10,18 +9,21 @@ export interface AssertionData {
   spEntityId: string;
 }
 
+type AssertionDataWithId = AssertionData & { assertionId: string };
+
 export async function encodeAssertion(
   key: CryptoKey,
   assertionData: AssertionData,
 ): Promise<string> {
   // naively calling btoa does not correctly handle non-ASCII
-  const payload = await signAssertion(key, assertionData);
+  const dataWithId = { ...assertionData, assertionId: crypto.randomUUID() };
+  const payload = await signAssertion(key, dataWithId);
   return btoa(String.fromCharCode(...new TextEncoder().encode(payload)));
 }
 
 async function signAssertion(
   key: CryptoKey,
-  assertionData: AssertionData,
+  assertionData: AssertionDataWithId,
 ): Promise<string> {
   const digest = await digestValue(assertionData);
   const signature = await signatureValue(key, assertionData);
@@ -29,7 +31,7 @@ async function signAssertion(
 }
 
 function signedAssertion(
-  assertionData: AssertionData,
+  assertionData: AssertionDataWithId,
   digest: string,
   signature: string,
 ): string {
@@ -38,7 +40,7 @@ function signedAssertion(
 
 async function signatureValue(
   key: CryptoKey,
-  assertionData: AssertionData,
+  assertionData: AssertionDataWithId,
 ): Promise<string> {
   const digest = await digestValue(assertionData);
   const enc = new TextEncoder();
@@ -54,7 +56,7 @@ function signaturePart(digest: string): string {
   return `<ds:SignedInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"></ds:SignatureMethod><ds:Reference><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>${digest}</ds:DigestValue></ds:Reference></ds:SignedInfo>`;
 }
 
-async function digestValue(assertionData: AssertionData): Promise<string> {
+async function digestValue(assertionData: AssertionDataWithId): Promise<string> {
   const enc = new TextEncoder();
   const digestData = await crypto.subtle.digest(
     "SHA-256",
@@ -63,7 +65,7 @@ async function digestValue(assertionData: AssertionData): Promise<string> {
   return arrayBufferToBase64(digestData);
 }
 
-function digestPart(assertionData: AssertionData): string {
+function digestPart(assertionData: AssertionDataWithId): string {
   return `<saml2:Assertion xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion" ID="${assertionData.assertionId}"><saml2:Issuer>${assertionData.idpEntityId}</saml2:Issuer><saml2:Subject><saml2:NameID>${assertionData.subjectId}</saml2:NameID><saml2:SubjectConfirmation><saml2:SubjectConfirmationData InResponseTo="${assertionData.sessionId}"></saml2:SubjectConfirmationData></saml2:SubjectConfirmation></saml2:Subject><saml2:Conditions NotBefore="${assertionData.now}" NotOnOrAfter="${assertionData.expire}"><saml2:AudienceRestriction><saml2:Audience>${assertionData.spEntityId}</saml2:Audience></saml2:AudienceRestriction></saml2:Conditions><saml2:AttributeStatement><saml2:Attribute Name="firstName"><saml2:AttributeValue>${assertionData.firstName}</saml2:AttributeValue></saml2:Attribute><saml2:Attribute Name="lastName"><saml2:AttributeValue>${assertionData.lastName}</saml2:AttributeValue></saml2:Attribute></saml2:AttributeStatement></saml2:Assertion>`;
 }
 
