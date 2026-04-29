@@ -1,40 +1,24 @@
 import { ulid } from "ulid";
-import { kv } from "@vercel/kv";
+import Database from "better-sqlite3";
+import path from "path";
+export type { App, AppUser } from "./app-shared";
+export {
+  appIdpEntityId,
+  appIdpRedirectUrl,
+  appIdpMetadataUrl,
+  appLoginUrl,
+} from "./app-shared";
+import type { App } from "./app-shared";
 
-export type App = {
-  id: string;
-  users: AppUser[];
-  spAcsUrl?: string;
-  spEntityId?: string;
-  scimBaseUrl?: string;
-  scimBearerToken?: string;
-};
-
-export type AppUser = {
-  email: string;
-  firstName: string;
-  lastName: string;
-};
-
-export function appIdpEntityId(app: App): string {
-  return `https://dummyidp.com/apps/${app.id}`;
-}
-
-export function appIdpRedirectUrl(app: App): string {
-  return `https://${process.env.NEXT_PUBLIC_DUMMYIDP_CUSTOM_DOMAIN || process.env.VERCEL_URL}/apps/${app.id}/sso`;
-}
-
-export function appIdpMetadataUrl(app: App): string {
-  return `https://${process.env.NEXT_PUBLIC_DUMMYIDP_CUSTOM_DOMAIN || process.env.VERCEL_URL}/apps/${app.id}/metadata`;
-}
-
-export function appLoginUrl(app: App): string {
-  return `https://${process.env.NEXT_PUBLIC_DUMMYIDP_CUSTOM_DOMAIN || process.env.VERCEL_URL}/apps/${app.id}/login`;
-}
+const dbPath = process.env.DB_PATH ?? path.join(process.cwd(), "dummyidp.db");
+const db = new Database(dbPath);
+db.exec(
+  "CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, data TEXT NOT NULL)",
+);
 
 export async function createApp(): Promise<string> {
   const id = `app_${ulid().toLowerCase()}`;
-  await kv.hset(id, {
+  const app: App = {
     id,
     users: [
       { email: "john.doe@example.com", firstName: "John", lastName: "Doe" },
@@ -44,22 +28,25 @@ export async function createApp(): Promise<string> {
         lastName: "Lincoln",
       },
     ],
-  });
+  };
+  db.prepare("INSERT INTO apps (id, data) VALUES (?, ?)").run(
+    id,
+    JSON.stringify(app),
+  );
   return id;
 }
 
 export async function getApp(id: string): Promise<App | undefined> {
-  const result = await kv.hgetall(id);
-  if (!result) {
-    return undefined;
-  }
-
-  return result as unknown as App;
+  const row = db.prepare("SELECT data FROM apps WHERE id = ?").get(id) as
+    | { data: string }
+    | undefined;
+  if (!row) return undefined;
+  return JSON.parse(row.data) as App;
 }
 
 export async function upsertApp(app: App): Promise<void> {
   // get a list of users being deleted, so we can SCIM DELETE them later
-  const oldApp = (await kv.hgetall(app.id)) as App | undefined;
+  const oldApp = await getApp(app.id);
   const deletedUserEmails: string[] = [];
   if (oldApp) {
     // could do this with sets, but NextJS doesn't seem to support
@@ -79,7 +66,10 @@ export async function upsertApp(app: App): Promise<void> {
   }
 
   // update the app
-  await kv.hset(app.id, app);
+  db.prepare("INSERT OR REPLACE INTO apps (id, data) VALUES (?, ?)").run(
+    app.id,
+    JSON.stringify(app),
+  );
 
   // scim sync
   if (app.scimBaseUrl && app.scimBearerToken) {
@@ -146,7 +136,7 @@ async function scimUserByEmail(
 
   // in practice, SCIM servers put the results into either `resources` or
   // `Resources`
-  const resources = listBody?.resources ?? listBody?.Resources ?? []
+  const resources = listBody?.resources ?? listBody?.Resources ?? [];
   if (resources.length > 0) {
     return resources[0].id;
   }

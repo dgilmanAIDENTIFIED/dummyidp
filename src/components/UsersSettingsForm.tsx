@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { App } from "@/lib/app";
+import type { App } from "@/lib/app-shared";
 import {
   Form,
   FormControl,

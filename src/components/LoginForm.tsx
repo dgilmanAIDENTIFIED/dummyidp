@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { App, appIdpEntityId, AppUser } from "@/lib/app";
+import { type App, appIdpEntityId, type AppUser } from "@/lib/app-shared";
 import {
   Accordion,
   AccordionContent,
