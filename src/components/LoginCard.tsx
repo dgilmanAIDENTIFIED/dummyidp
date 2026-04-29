@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/accordion";
 import { XmlCodeBlock } from "@/components/XmlCodeBlock";
 import formatXml from "xml-formatter";
-import { App } from "@/lib/app";
+import type { App } from "@/lib/app-shared";
 import { useState } from "react";
 import { DocsLink } from "@/components/DocsLink";
 

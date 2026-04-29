@@ -4,8 +4,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } },
 ) {
-  const url = req.nextUrl.clone();
-  url.pathname = `/apps/${params.id}/login`;
+  const host = process.env.NEXT_PUBLIC_DUMMYIDP_CUSTOM_DOMAIN;
+  const base = host ? `https://${host}` : req.nextUrl.origin;
+  const url = new URL(`${base}/apps/${params.id}/login`);
   url.search = new URLSearchParams((await req.formData()) as any).toString();
   return NextResponse.redirect(url, 302);
 }

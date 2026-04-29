@@ -1,4 +1,4 @@
-import { App } from "@/lib/app";
+import type { App } from "@/lib/app-shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useApp(id: string | undefined): App | undefined {

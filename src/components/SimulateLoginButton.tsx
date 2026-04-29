@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { App } from "@/lib/app";
+import type { App } from "@/lib/app-shared";
 import {
   autoUpdate,
   offset,

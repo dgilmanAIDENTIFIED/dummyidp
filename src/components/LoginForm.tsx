@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { App, appIdpEntityId } from "@/lib/app";
+import { type App, appIdpEntityId } from "@/lib/app-shared";
 import { encodeAssertion } from "@/lib/saml";
 import { INSECURE_PRIVATE_KEY } from "@/lib/insecure-cert";
 

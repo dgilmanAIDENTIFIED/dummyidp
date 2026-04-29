@@ -22,7 +22,7 @@ import {
   appIdpEntityId,
   appIdpMetadataUrl,
   appIdpRedirectUrl,
-} from "@/lib/app";
+} from "@/lib/app-shared";
 import { Badge } from "@/components/ui/badge";
 import { SimulateLoginButton } from "@/components/SimulateLoginButton";
 import { INSECURE_PUBLIC_CERTIFICATE } from "@/lib/insecure-cert";
