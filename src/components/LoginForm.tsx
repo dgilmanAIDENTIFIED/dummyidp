@@ -33,10 +33,12 @@ const FormSchema = z.object({
 export function LoginForm({
   app,
   samlRequest,
+  relayState,
   onAssertionChange,
 }: {
   app: App;
   samlRequest: string;
+  relayState: string;
   onAssertionChange: (assertion: string) => void;
 }) {
   const sessionId = useMemo(() => {
@@ -117,6 +119,13 @@ export function LoginForm({
     <div>
       <form method="post">
         <input type="hidden" name="SAMLResponse" ref={inputRef} />
+        {relayState && (
+          <input
+            type="hidden"
+            name="RelayState"
+            defaultValue={relayState}
+          />
+        )}
       </form>
 
       <Form {...form}>
